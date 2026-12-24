@@ -153,7 +153,7 @@ function buildNormalizer(values) {
 
 let state = {
   user: null, role: 'viewer',
-  lines: [], trash: [], periods: [], categories: [], reference: [], codeAliases: [], khoaAliases: [], equipment: [], equipmentSearch: '', equipmentFilterKhoa: 'ALL', equipmentFilterStatus: 'ALL', equipmentFilterDossier: 'ALL', equipExpanded: new Set(), equipAdding: false, equipEditingId: null, dvktList: [], dvktSearch: '', refSubTab: 'chuyen_de', dvktTimeList: [], dvktTimeSearch: '', dvktTimeEditingId: null, ngoaiKiemList: [], ngoaiKiemExpanded: new Set(), ngoaiKiemEditingId: null, ngoaiKiemAdding: false, ngoaiKiemSearch: '', pvhnList: [], pvhnSearch: '', pvhnChucDanh: 'ALL', thuocList: [], thuocLoaded: false, thuocLoading: false, thuocSubTab: 'chong_chi_dinh', dls: null, ks: null, kd: null, thuocSearch: '', thuocEditingId: null, thuocAdding: false, dvktLoaded: false, dvktLoading: false, dvktTimeLoaded: false, dvktTimeLoading: false, pvhnLoaded: false, pvhnLoading: false,
+  lines: [], trash: [], periods: [], categories: [], reference: [], codeAliases: [], khoaAliases: [], equipment: [], equipmentSearch: '', equipmentFilterKhoa: 'ALL', equipmentFilterStatus: 'ALL', equipmentFilterDossier: 'ALL', equipExpanded: new Set(), equipAdding: false, equipEditingId: null, dvktList: [], dvktSearch: '', refSubTab: 'chuyen_de', dvktTimeList: [], dvktTimeSearch: '', dvktTimeEditingId: null, ngoaiKiemList: [], ngoaiKiemExpanded: new Set(), ngoaiKiemEditingId: null, ngoaiKiemAdding: false, ngoaiKiemSearch: '', pvhnList: [], pvhnSearch: '', pvhnChucDanh: 'ALL', thuocList: [], thuocLoaded: false, thuocLoading: false, thuocSubTab: 'chong_chi_dinh', dls: null, ks: null, kd: null, xth: null, xnSubTab: 'ngoaikiem', thuocSearch: '', thuocEditingId: null, thuocAdding: false, dvktLoaded: false, dvktLoading: false, dvktTimeLoaded: false, dvktTimeLoading: false, pvhnLoaded: false, pvhnLoading: false,
   tab: 'overview',
   dashKiFrom: 'ALL', dashKiTo: 'ALL', paretoScope: 'filtered',
   compareFromA: 'ALL', compareToA: 'ALL', compareFromB: 'ALL', compareToB: 'ALL', compareDimension: 'nhom',
@@ -233,7 +233,7 @@ async function afterLogin(session) {
 }
 async function logout() {
   await sb.auth.signOut();
-  state = { ...state, user: null, role: 'viewer', lines: [], trash: [], periods: [], categories: [], reference: [], codeAliases: [], khoaAliases: [], equipment: [], dvktList: [], dvktTimeList: [], ngoaiKiemList: [], dls: null, ks: null, kd: null, tab: 'overview' };
+  state = { ...state, user: null, role: 'viewer', lines: [], trash: [], periods: [], categories: [], reference: [], codeAliases: [], khoaAliases: [], equipment: [], dvktList: [], dvktTimeList: [], ngoaiKiemList: [], dls: null, ks: null, kd: null, xth: null, tab: 'overview' };
 }
 async function handleChangePassword() {
   const newPw = document.getElementById('pw-new').value;
@@ -979,7 +979,7 @@ function renderTab() {
     if (state.refSubTab === 'pvhn') ensurePvhnLoaded();
     content = referenceHTML();
   }
-  if (state.tab === 'ngoaikiem') content = ngoaiKiemTabHTML();
+  if (state.tab === 'ngoaikiem') { if (state.xnSubTab === 'tieuhao') { ensureXthLoaded(); content = xnSubtabBar() + xthHTML(); } else content = xnSubtabBar() + ngoaiKiemTabHTML(); }
   if (state.tab === 'thuoc') { ensureThuocLoaded(); if (state.thuocSubTab === 'dls' && canSeeDls()) ensureDlsLoaded(); if (state.thuocSubTab === 'ks' && canSeeDls()) ensureKsLoaded(); if (state.thuocSubTab === 'kd' && canSeeDls()) ensureKdLoaded(); content = thuocHTML(); }
   if (state.tab === 'equipment') content = equipmentHTML();
   if (state.tab === 'guide') content = guideHTML();
@@ -989,7 +989,7 @@ function renderTab() {
   if (state.tab === 'equipment') drawEquipmentCharts();
   if (state.tab === 'compare') drawCompareChart();
   if (state.tab === 'thuoc' && ['dls', 'ks', 'kd'].includes(state.thuocSubTab)) drawDlsCharts();
-  if (state.tab === 'ngoaikiem') drawNgoaiKiemCharts();
+  if (state.tab === 'ngoaikiem' && state.xnSubTab !== 'tieuhao') drawNgoaiKiemCharts();
   if (state.tab === 'heatmap') {
     const sr = state._heatmapSearchResult;
     if (sr && sr.mode !== 'none') drawSearchResultChart(sr); else drawHeatmapTopCharts(state._heatmapTop10 || []);
@@ -2614,7 +2614,7 @@ function dlsHsbaHTML() {
   const list = probs.filter((x) => x.p.length).sort((a, b) => String(b.r.ngay).localeCompare(String(a.r.ngay)));
   const listCard = dlsCard('📌 HSBA có tiêu chí không đạt / sai sót (' + list.length + ')', list.length ? `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th style="${th}text-align:left;">Mã HSBA</th><th style="${th}text-align:left;">Khoa</th><th style="${th}text-align:left;">Ngày</th><th style="${th}text-align:left;">Vấn đề</th></tr></thead><tbody>${list.slice(0, 150).map(({ r, p }) => `<tr style="border-bottom:1px solid #f1f5f9;vertical-align:top;"><td style="padding:4px 6px;font-family:monospace;white-space:nowrap;">${escapeHtml(r.ma_hsba || '')}</td><td style="padding:4px 6px;">${escapeHtml(r.khoa || '')}</td><td style="padding:4px 6px;white-space:nowrap;">${escapeHtml(String(r.ngay || '').split('-').reverse().join('/'))}</td><td style="padding:4px 6px;">${p.map((x) => escapeHtml(x.label)).join('<br>')}</td></tr>`).join('')}</tbody></table></div>${list.length > 150 ? '<div class="text-xs text-slate-400 mt-2">Chỉ hiện 150 HSBA mới nhất.</div>' : ''}` : '<div class="text-sm text-emerald-700">Không có HSBA nào có vấn đề.</div>', 'Không lưu họ tên người bệnh — tra cứu lại bệnh án bằng mã HSBA.');
 
-  return filter + `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:16px;">${kpis}</div>
+  return filter + `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px;">${kpis}</div>
     <div class="grid md:grid-cols-2 gap-4">${dlsCard('Tiêu chí không đạt nhiều nhất', critChart || '<div class="text-sm text-emerald-700">Không có tiêu chí nào không đạt.</div>')}${trend || pairCard}</div>
     ${trend ? pairCard : ''}${dlsCard('Tiêu chí × Khoa', critTable)}${listCard}`;
 }
@@ -2957,7 +2957,7 @@ function ksChuyenDoiHTML() {
   const kt = ksTable(['Khoa', 'HSBA tiêm', 'Đủ ĐK', 'Đã chuyển', 'Tỉ lệ chuyển / đủ ĐK', 'Không chuyển dù đủ ĐK'], khoas.map((k) => { const rr = rows.filter((r) => (r.khoa || '—') === k), dk = rr.filter((r) => yes(ksDu(r, 'thoa_dk'))), cd = dk.filter((r) => yes(ksDu(r, 'chuyen_doi'))); const rt = dk.length ? cd.length / dk.length : null; return [escapeHtml(k), rr.length, dk.length, cd.length, `<span style="font-weight:700;color:${rt != null && rt < 0.8 ? '#b91c1c' : '#047857'};">${ksPct(rt)}</span>`, dk.length - cd.length]; }));
   const lst = (title, arr) => dlsCard(`${title} (${arr.length})`, arr.length ? ksTable(['Mã HSBA', 'Khoa', 'Chẩn đoán', 'KS đường tiêm', 'Ngày KS tiêm', 'Ghi nhận'], arr.map((r) => [`<span style="font-family:monospace;">${escapeHtml(r.ma_hsba || '')}</span>`, escapeHtml(r.khoa || ''), escapeHtml(ksDu(r, 'icd').slice(0, 60)), escapeHtml(ksDu(r, 'ks_tiem').replace(/\n/g, ', ')), escapeHtml(ksDu(r, 'ngay_ks_tiem')), escapeHtml(ksDu(r, 'hop_ly') || ksDu(r, 'hinh_thuc'))])) : '<div class="text-sm text-emerald-700">Không có HSBA nào.</div>', 'Không lưu tên người bệnh — tra cứu lại bệnh án bằng mã HSBA.');
   const charts = `<div class="grid md:grid-cols-2 gap-4">${ksBarCard('Hình thức chuyển đổi', ksCount(chuyen, (r) => ksDu(r, 'hinh_thuc')))}${ksBarCard('Loại nhiễm khuẩn', ksCount(rows, (r) => ksDu(r, 'loai_nk')))}${ksBarCard('Nhóm kháng sinh tiêm truyền', ksCount(rows, (r) => ksDu(r, 'nhom_ks')))}${ksBarCard('Kháng sinh đường uống sau chuyển đổi', ksCount(chuyen, (r) => ksDu(r, 'ks_uong').replace(/\n/g, ' + ')).slice(0, 10), '#3b82f6')}</div>`;
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:16px;">${kpis}</div><div class="grid md:grid-cols-2 gap-4">${funnel}${dlsCard('Theo khoa', kt)}</div>${charts}${lst('⚠️ Đủ điều kiện nhưng không chuyển đổi', khongCd)}${lst('⚠️ Chuyển đổi chưa đúng hướng dẫn', chuaHopLy)}`;
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px;">${kpis}</div><div class="grid md:grid-cols-2 gap-4">${funnel}${dlsCard('Theo khoa', kt)}</div>${charts}${lst('⚠️ Đủ điều kiện nhưng không chuyển đổi', khongCd)}${lst('⚠️ Chuyển đổi chưa đúng hướng dẫn', chuaHopLy)}`;
 }
 
 // ---------- Dự phòng ----------
@@ -2985,7 +2985,7 @@ function ksDuPhongHTML() {
   rows.forEach((r) => ksActiveList(ksDu(r, 'khang_sinh')).forEach((a) => acts.set(a, (acts.get(a) || 0) + 1)));
   const actPairs = Array.from(acts.entries()).sort((a, b) => b[1] - a[1]);
   const lst = bad.length ? dlsCard(`⚠️ Ca cần rà soát (${bad.length})`, ksTable(['Mã HSBA', 'Khoa', 'Phẫu thuật', 'Phân loại', 'Kháng sinh', 'Ghi chú'], bad.map((r) => [`<span style="font-family:monospace;">${escapeHtml(r.ma_hsba || '')}</span>`, escapeHtml(r.khoa || ''), escapeHtml(ksDu(r, 'ten_pt').slice(0, 70)), escapeHtml(pl(r)), escapeHtml(ksDu(r, 'khang_sinh').replace(/\n/g, ' ')), escapeHtml(ksDu(r, 'ghi_chu'))]))) : '';
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:16px;">${kpis}</div>
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px;">${kpis}</div>
     <div class="grid md:grid-cols-2 gap-4">${ksBarCard('Phân loại phẫu thuật', ksCount(rows, pl), '#f59e0b')}${ksBarCard('Kháng sinh sử dụng (theo hoạt chất)', actPairs, '#009247')}</div>${dlsCard('Theo khoa', kt)}${lst}`;
 }
 
@@ -3540,7 +3540,7 @@ function kdDaiNgayHTML() {
   const lyDo = new Map(); dn.forEach((r) => { const k = (r.du_lieu.ghi_chu || '').trim() || '(không ghi lý do)'; lyDo.set(k, (lyDo.get(k) || 0) + 1); });
   const dnBs = new Map(); dn.forEach((r) => { const k = r.bac_si || '(chưa rõ)'; const x = dnBs.get(k) || { khoa: r.khoa, n: 0, cls: 0, tk: 0, tien: 0, xin: 0 }; x.n++; if (/^chỉ định/i.test(r.du_lieu.cls || '')) x.cls++; if (/^có/i.test(r.du_lieu.tai_kham || '')) x.tk++; if (/xin/i.test(r.du_lieu.ghi_chu || '')) x.xin++; x.tien += +r.du_lieu.tien || 0; dnBs.set(k, x); });
   const dnPart = dn.length ? dlsCard(`Đơn thuốc kê > 30 ngày – tháng ${m}/${y}`,
-    `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:12px;">${[
+    `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:12px;">${[
       dlsKpi('Số đơn kê > 30 ngày', nf(dn.length), '', 'warn'),
       dlsKpi('Có chỉ định cận lâm sàng', pct(dnCls, dn.length), `${dnCls}/${dn.length} đơn`, dnCls / dn.length >= 0.8 ? 'good' : 'warn'),
       dlsKpi('Người bệnh tái khám', pct(dnTk, dn.length), `${dnTk}/${dn.length} đơn`, 'neutral'),
@@ -3559,7 +3559,7 @@ function kdDaiNgayHTML() {
   const kcList = Array.from(kcBs.entries()).map(([k, x]) => ({ k, ...x, ke: opKe.get(kdBsKey(k)) || 0 })).sort((a, b) => (b.ke ? b.ba / b.ke : 0) - (a.ke ? a.ba / a.ke : 0));
   const kcChart = dlsChartBox({ type: 'bar', data: { labels: kcList.map((x) => x.k), datasets: [{ label: 'Tỷ lệ đơn không chỉ định cận lâm sàng (%)', data: kcList.map((x) => (x.ke ? +(x.ba / x.ke * 100).toFixed(1) : null)), backgroundColor: '#8b5cf6', datalabels: { anchor: 'end', align: 'end', color: '#6d28d9', font: { size: 10, weight: 'bold' }, formatter: (v) => (v == null ? '' : v + '%') } }] }, options: dlsBase({ indexAxis: 'y', layout: { padding: { right: 44 } }, plugins: { datalabels: {}, legend: { display: false } }, scales: { x: { beginAtZero: true, title: { display: true, text: '% số lượt được kê đơn' } } } }) }, Math.max(240, kcList.length * 26));
   const kcPart = kc.length ? dlsCard(`Đơn thuốc ngoại trú không chỉ định cận lâm sàng – tháng ${m}/${y}`,
-    `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:12px;">${[
+    `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:12px;">${[
       dlsKpi('Số đơn không chỉ định cận lâm sàng', nf(kcTot), totKe ? `trên ${nf(totKe)} lượt được kê đơn ngoại trú` : '', 'warn'),
       dlsKpi('Tỷ lệ đơn không chỉ định cận lâm sàng', pct(kcTot, totKe), '', 'neutral'),
       dlsKpi('Trong đó người bệnh tái khám', pct(kcTk, kcTot), `${kcTk}/${kcTot} đơn`, 'neutral'),
@@ -3760,6 +3760,430 @@ function attachKdEvents() {
   const f = document.getElementById('kd-import-file'); if (f) f.addEventListener('change', handleKdImport);
 }
 
+// ---------------------------------------------------------------
+// TIÊU HAO HÓA CHẤT – VẬT TƯ XÉT NGHIỆM (mục con của tab "Tra cứu xét nghiệm", cạnh "Chi phí ngoại kiểm")
+// Nguồn: file "Dashboard_TieuHao_XN_MSG-DKTK.html" (Khoa Dược – Khoa XN). Import đọc khối dữ liệu DATA trong file.
+// Bảng: bhyt_xn_th_thang (số XN, lượt lấy mẫu, sản lượng máy theo tháng) + bhyt_xn_th_gd (giao dịch xuất nhập HC-VT).
+// KHÔNG lưu cột "Mã BN/BA" và "Ghi chú" (ghi chú có thể chứa tên người bệnh).
+// ---------------------------------------------------------------
+const XTH_COLS = ['Tháng', 'Ngày', 'Loại giao dịch', 'Bên chuyển', 'Bên nhận', 'ID D&C', 'Tên D&C', 'Nhóm máy', 'Số lô', 'Số lượng', 'Đơn vị', 'Đơn giá', 'Thành tiền', 'Cờ giá', 'Giải trình (gốc)', 'Nhóm nguyên nhân', 'Nhóm quản trị', 'Kiểm soát', 'Đầu mối', 'Người tạo', 'Số dòng gốc', 'Số BN'];
+const XTH_DB = ['thang', 'ngay', 'loai_gd', 'ben_chuyen', 'ben_nhan', 'id_dc', 'ten_dc', 'nhom_may', 'so_lo', 'so_luong', 'don_vi', 'don_gia', 'thanh_tien', 'co_gia', 'giai_trinh', 'nhom_nguyen_nhan', 'nhom_quan_tri', 'kiem_soat', 'dau_moi', 'nguoi_tao', 'so_dong_goc', 'so_bn'];
+const XTH_NUM = new Set(['so_luong', 'don_gia', 'thanh_tien', 'so_dong_goc', 'so_bn']);
+const XG = { g900: '#06372A', g800: '#0A4A37', g700: '#0B6B47', g600: '#008C3F', g500: '#16A34A', g300: '#86D3A4', amber: '#E59E2D', red: '#D64545', blue: '#2F6DB5', purple: '#7B61C4', sky: '#5FB3D9', slate: '#94A3B8', teal: '#0E9F8E', mut: '#6B7A73', ink: '#14201B', ink2: '#3B4A43', line: '#E3EAE6' };
+const xNf0 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
+const xNf1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const xNf2 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const xFmt = (x, k) => (x == null || isNaN(x) ? '–' : k === 'pct' ? xNf1.format(x * 100) + '%' : k === 'm1' ? xNf1.format(x) : k === 'm2' ? xNf2.format(x) : xNf0.format(x));
+const xStrip = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const XTH_PT = ['Gói D&C chưa hoàn thiện', 'Gói vi sinh ngoại trú (đóng BA sớm)', 'Lỗi HIS', 'Hàng chưa nhập kho kịp'];
+const XTH_QT = [['Vận hành máy', XG.g800], ['Lấy mẫu', XG.g500], ['Thực hiện dịch vụ', XG.sky], ['Chuyên môn', XG.purple], ['Sự cố máy', XG.slate], ['Quy trình kho', XG.amber], ['Hệ thống & gói D&C', XG.red]];
+const XTH_AVG = [['Gói D&C chưa hoàn thiện / lỗi HIS / vi sinh', ['Gói D&C chưa hoàn thiện', 'Lỗi HIS', 'Gói vi sinh ngoại trú (đóng BA sớm)'], XG.red],
+  ['Hàng chưa nhập kho kịp / xuất nhầm', ['Hàng chưa nhập kho kịp', 'Xuất nhầm/điều chỉnh'], XG.amber],
+  ['Lỗi máy / máy thuê / bảo quản', ['Lỗi máy', 'Máy thuê/mượn khi sửa máy', 'Bảo quản hóa chất'], XG.slate]];
+const XTH_MACH = ['Sinh hóa', 'Miễn dịch', 'Huyết học', 'Đông máu', 'Điện giải đồ', 'HbA1c', 'Nước tiểu'];
+// Chỉ số (giữ đúng định nghĩa và ngưỡng của dashboard gốc; tên viết đầy đủ)
+const XTH_K = {
+  A01: { n: 'Tổng chi phí hóa chất – vật tư xét nghiệm', u: 'triệu đồng', k: 'm1', f: (s) => (s.goi + s.th + s.hh) / 1e6 },
+  A02: { n: 'Chi phí hóa chất – vật tư trên 1 xét nghiệm', u: 'đồng', k: 'n', t: 12500, f: (s) => (s.goi + s.th + s.hh) / s.tests },
+  C01: { n: 'Chi phí tiêu hao ngoài gói D&C', u: 'triệu đồng', k: 'm1', f: (s) => s.th / 1e6 },
+  C02: { n: 'Tỷ lệ tiêu hao ngoài gói D&C', u: '', k: 'pct', t: 0.30, f: (s) => s.th / (s.goi + s.th) },
+  A07: { n: 'Tỷ lệ tiêu hao tránh được', u: '', k: 'pct', t: 0.05, f: (s) => s.avoid / s.th },
+  C05: { n: 'Tiêu hao cốt lõi trên 1.000 xét nghiệm', u: 'triệu đồng', k: 'm2', t: 3.0, f: (s) => s.core / s.tests * 1000 / 1e6 },
+  A04: { n: 'Hiệu suất sử dụng hóa chất – Sinh hóa', u: '', k: 'pct', t: 0.94, hib: 1, f: (s) => xthEff(s, 'Sinh hóa') },
+  A05: { n: 'Hiệu suất sử dụng hóa chất – Miễn dịch', u: '', k: 'pct', t: 0.88, hib: 1, f: (s) => xthEff(s, 'Miễn dịch') },
+  A06: { n: 'Chi phí chuẩn máy (QC + calib) trên 1 xét nghiệm', u: 'đồng', k: 'n', t: 1100, f: (s) => (s.std['Chuẩn máy (QC/Calib)'] || 0) / s.tests },
+  B02: { n: 'Số test QC/calib trên 100 test người bệnh – Miễn dịch', u: 'test', k: 'm1', t: 12, f: (s) => { const e = s.eff['Miễn dịch']; return e && e.b ? e.q / e.b * 100 : null; } },
+  A08: { n: 'Vật tư lấy mẫu trên 1 lượt lấy mẫu', u: 'đồng', k: 'n', t: 3200, f: (s) => (s.std['Tiêu hao lấy máu'] || 0) / s.bn },
+  B12: { n: 'Số lần chạy lại mẫu trên 1.000 xét nghiệm', u: 'lượt', k: 'm2', t: 1.5, f: (s) => (s.stdN['Chạy lại mẫu'] || 0) / s.tests * 1000 },
+  C03: { n: 'Tiêu hao do gói D&C chưa hoàn thiện / lỗi HIS', u: 'triệu đồng', k: 'm1', t: 0, f: (s) => (s.qt['Hệ thống & gói D&C'] || 0) / 1e6 },
+  C04: { n: 'Hàng chưa nhập kho kịp + xuất nhầm', u: 'triệu đồng', k: 'm1', t: 0, f: (s) => (s.qt['Quy trình kho'] || 0) / 1e6 },
+  B17: { n: 'Linh kiện máy (đèn halogen)', u: 'triệu đồng', k: 'm1', f: (s) => (s.std['Linh kiện máy (đèn halogen)'] || 0) / 1e6 },
+  C08: { n: 'Hủy hư hỏng (khối hồng cầu)', u: 'triệu đồng', k: 'm1', t: 1, perMonth: 1, f: (s) => s.hh / 1e6 },
+};
+function xthEff(s, m) { const e = s.eff[m]; if (!e || !e.b) return null; return e.b / (e.b + e.q + e.r + e.l); }
+function xthStatus(code, x, nm) {
+  const k = XTH_K[code]; if (x == null || k.t == null) return ['Theo dõi', 'na'];
+  let t = k.t; if (k.perMonth) t = t * nm;
+  if (k.hib) return x >= t ? ['Đạt', 'ok'] : x >= t * 0.97 ? ['Theo dõi', 'warn'] : ['Chưa đạt', 'bad'];
+  return x <= t ? ['Đạt', 'ok'] : (t > 0 && x <= t * 1.1) ? ['Theo dõi', 'warn'] : ['Chưa đạt', 'bad'];
+}
+
+function xthS() {
+  if (!state.xth) state.xth = { loaded: false, loading: false, months: [], rows: [], sel: [], view: 'dash', f: {}, q: '', sortCol: null, sortDir: 1, page: 0, _A: null };
+  return state.xth;
+}
+function ensureXthLoaded() {
+  const d = xthS();
+  if (d.loaded || d.loading) return;
+  d.loading = true;
+  Promise.all([fetchAllRows('bhyt_xn_th_thang', ['thang']), fetchAllRows('bhyt_xn_th_gd', ['thang', 'id'])]).then(([a, b]) => {
+    d.months = (a || []).sort((x, y) => x.thang.localeCompare(y.thang)); d.rows = b || []; d.loaded = true; d.loading = false; d._A = null;
+    if (!d.sel.length && d.months.length) d.sel = [d.months[d.months.length - 1].thang];
+    renderTab();
+  });
+}
+// Tổng hợp theo tháng (giống dashboard gốc)
+function xthBlank() { return { goi: 0, th: 0, hh: 0, avoid: 0, core: 0, qt: {}, std: {}, stdN: {}, items: {}, mach: {}, eff: {}, tests: 0, bn: 0, days: 0, vol: {} }; }
+function xthMonthAgg() {
+  const d = xthS();
+  if (d._A) return d._A;
+  const A = {};
+  d.months.forEach((m) => { A[m.thang] = xthBlank(); });
+  d.rows.forEach((r) => {
+    const a = A[r.thang]; if (!a) return;
+    const loai = r.loai_gd, val = +r.thanh_tien || 0, may = r.nhom_may, std = r.nhom_nguyen_nhan || '', dv = r.don_vi, sl = +r.so_luong || 0;
+    if (loai === 'Xuất gói D&C (theo BN)') {
+      a.goi += val;
+      if (dv === 'test' && (may === 'Sinh hóa' || may === 'Miễn dịch')) { a.eff[may] = a.eff[may] || { b: 0, q: 0, r: 0, l: 0 }; a.eff[may].b += sl; }
+    } else if (loai === 'Xuất hủy hư hỏng') a.hh += val;
+    else if (loai === 'Xuất tiêu hao khoa phòng') {
+      a.th += val; const qt = r.nhom_quan_tri || ''; a.qt[qt] = (a.qt[qt] || 0) + val;
+      a.std[std] = (a.std[std] || 0) + val; a.stdN[std] = (a.stdN[std] || 0) + 1;
+      if (r.kiem_soat === 'Tránh được') a.avoid += val; else a.core += val;
+      const nm = r.ten_dc || ''; a.items[nm] = (a.items[nm] || 0) + val;
+      if (std === 'Chuẩn máy (QC/Calib)' || std === 'Rửa máy') { a.mach[may] = a.mach[may] || { q: 0, w: 0 }; a.mach[may][std === 'Rửa máy' ? 'w' : 'q'] += val; }
+      if (dv === 'test' && (may === 'Sinh hóa' || may === 'Miễn dịch')) {
+        const e = a.eff[may] = a.eff[may] || { b: 0, q: 0, r: 0, l: 0 };
+        if (XTH_PT.includes(std)) e.b += sl; else if (std === 'Chuẩn máy (QC/Calib)') e.q += sl; else if (std === 'Chạy lại mẫu') e.r += sl; else if (std === 'Lỗi máy' || std === 'Bảo quản hóa chất') e.l += sl;
+      }
+    }
+  });
+  d.months.forEach((m) => { const a = A[m.thang]; a.tests = +m.so_xn || 0; a.bn = +m.so_luot || 0; a.days = +m.so_ngay || 0; const v = m.san_luong || {}; XTH_MACH.forEach((x) => { a.vol[x] = +v[x] || 0; }); });
+  d._A = A;
+  return A;
+}
+function xthAgg(keys) {
+  const A = xthMonthAgg(), s = xthBlank(); s.machVol = {};
+  keys.forEach((k) => {
+    const a = A[k]; if (!a) return;
+    s.goi += a.goi; s.th += a.th; s.hh += a.hh; s.avoid += a.avoid; s.core += a.core; s.tests += a.tests; s.bn += a.bn; s.days += a.days;
+    ['qt', 'std', 'stdN', 'items'].forEach((f) => { Object.entries(a[f]).forEach(([x, v]) => { s[f][x] = (s[f][x] || 0) + v; }); });
+    Object.entries(a.eff).forEach(([x, v]) => { const e = s.eff[x] = s.eff[x] || { b: 0, q: 0, r: 0, l: 0 }; e.b += v.b; e.q += v.q; e.r += v.r; e.l += v.l; });
+    XTH_MACH.forEach((x) => { const vol = a.vol[x]; if (vol > 0) { const mm = a.mach[x] || { q: 0, w: 0 }; const t = s.machVol[x] = s.machVol[x] || { q: 0, w: 0, v: 0 }; t.q += mm.q; t.w += mm.w; t.v += vol; } });
+  });
+  return s;
+}
+const xthShort = (k) => 'T' + (+String(k).slice(5)) + '/' + String(k).slice(0, 4);
+const xthShortM = (k) => 'T' + (+String(k).slice(5));
+function xthPeriodLabel() {
+  const d = xthS(), keys = xthSelKeys();
+  if (keys.length === d.months.length && keys.length > 1) return 'cả kỳ ' + xthShortM(keys[0]) + '–' + xthShort(keys[keys.length - 1]);
+  if (keys.length === 1) return 'tháng ' + xthShort(keys[0]).slice(1);
+  return keys.map(xthShortM).join(', ') + '/' + String(keys[keys.length - 1] || '').slice(0, 4);
+}
+function xthSelKeys() { const d = xthS(); return d.months.map((m) => m.thang).filter((k) => d.sel.includes(k)); }
+
+// ---------- Biểu đồ SVG (giữ kiểu dashboard gốc) ----------
+function xthNiceMax(m) { if (m <= 0) return 1; const e = Math.pow(10, Math.floor(Math.log10(m))); const f = m / e; for (const s of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (f <= s) return s * e; return 10 * e; }
+function xthStack(series, opts) {
+  const d = xthS(), M = d.months;
+  const w = 620, h = 300, pl = 46, pr = 14, pt = 18, pb = opts.line ? 62 : 40, pw = w - pl - pr, ph = h - pt - pb, n = M.length;
+  const tot = M.map((m, i) => series.reduce((a, s) => a + Math.max(s.v[i], 0), 0)); const ym = xthNiceMax(Math.max(...tot, 0) * 1.12);
+  let o = `<svg viewBox="0 0 ${w} ${h}" width="100%">`;
+  for (let k = 0; k <= 4; k++) { const y = pt + ph - ph * k / 4; o += `<line x1="${pl}" x2="${w - pr}" y1="${y}" y2="${y}" stroke="${XG.line}"/><text x="${pl - 6}" y="${y + 4}" font-size="10.5" fill="${XG.mut}" text-anchor="end">${xNf0.format(ym * k / 4)}</text>`; }
+  const bw = pw / n * 0.56;
+  M.forEach((m, i) => {
+    const cx = pl + pw * (i + 0.5) / n; let y0 = pt + ph; const on = d.sel.includes(m.thang); const op = on ? 1 : 0.28;
+    if (on) o += `<rect x="${cx - pw / n / 2 + 4}" y="${pt - 6}" width="${pw / n - 8}" height="${ph + 6}" rx="10" fill="#F1FAF4"/>`;
+    series.forEach((s) => { const v = Math.max(s.v[i], 0), hh = ph * v / ym; o += `<rect x="${cx - bw / 2}" y="${y0 - hh}" width="${bw}" height="${hh}" fill="${s.c}" opacity="${op}" rx="${hh > 4 ? 2 : 0}"><title>${escapeHtml(s.n)}: ${xNf1.format(s.v[i])} triệu đồng</title></rect>`; y0 -= hh; });
+    o += `<text x="${cx}" y="${y0 - 6}" font-size="11.5" font-weight="700" fill="${on ? XG.ink : XG.mut}" text-anchor="middle">${xNf0.format(tot[i])}</text>`;
+    o += `<text x="${cx}" y="${pt + ph + 17}" font-size="12" font-weight="${on ? 700 : 400}" fill="${on ? XG.g700 : XG.mut}" text-anchor="middle">${xthShortM(m.thang)}</text>`;
+    if (opts.line) { const v = opts.line.v[i]; o += `<rect x="${cx - 21}" y="${pt + ph + 26}" width="42" height="18" rx="9" fill="${opts.line.c}" opacity="${on ? 1 : 0.4}"/><text x="${cx}" y="${pt + ph + 39}" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">${v == null || isNaN(v) ? '–' : Math.round(v * 100) + '%'}</text>`; }
+  });
+  o += '</svg>';
+  o += `<div class="xth-legend">${series.map((s) => `<span><i style="background:${s.c}"></i>${escapeHtml(s.n)}</span>`).join('')}${opts.line ? `<span><i style="background:${opts.line.c};border-radius:6px"></i>${escapeHtml(opts.line.n)}</span>` : ''}</div>`;
+  return o;
+}
+function xthDonut(items) {
+  const tot = items.reduce((a, x) => a + Math.max(x.v, 0), 0); let a0 = -Math.PI / 2; const R = 86, r = 54, cx = 100, cy = 100;
+  let o = '<svg viewBox="0 0 200 200" width="210" style="flex:none">';
+  items.forEach((x) => {
+    const v = Math.max(x.v, 0); if (!v) return; const a1 = a0 + 2 * Math.PI * v / tot; const lg = a1 - a0 > Math.PI ? 1 : 0;
+    const p = (ang, rad) => [cx + rad * Math.cos(ang), cy + rad * Math.sin(ang)]; const [x0, y0] = p(a0, R), [x1, y1] = p(a1, R), [x2, y2] = p(a1, r), [x3, y3] = p(a0, r);
+    o += `<path d="M${x0},${y0} A${R},${R} 0 ${lg} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${lg} 0 ${x3},${y3}Z" fill="${x.c}" stroke="#fff" stroke-width="2"><title>${escapeHtml(x.n)}</title></path>`; a0 = a1;
+  });
+  o += `<text x="100" y="96" text-anchor="middle" font-size="22" font-weight="700" fill="${XG.g800}">${xNf1.format(tot / 1e6)}</text><text x="100" y="116" text-anchor="middle" font-size="11" fill="${XG.mut}">triệu đồng ngoài gói</text></svg>`;
+  const l = items.map((x) => `<div><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${x.c};margin-right:6px"></i>${escapeHtml(x.n)}</span><b>${xNf1.format(x.v / 1e6)} · ${tot ? Math.round(Math.max(x.v, 0) / tot * 100) : 0}%</b></div>`).join('');
+  return `<div class="xth-donut">${o}<div class="xth-dl">${l}</div></div>`;
+}
+function xthHbar(items, unit, lw, fmtf) {
+  lw = lw || 250; fmtf = fmtf || ((v) => xNf0.format(v));
+  const w = 620, rh = 28, h = items.length * rh + 10; const mx = Math.max(...items.map((x) => x.v), 1) * 1.18;
+  let o = `<svg viewBox="0 0 ${w} ${h}" width="100%">`;
+  items.forEach((x, i) => {
+    const y = 5 + i * rh, bw = (w - lw - 80) * Math.max(x.v, 0) / mx;
+    o += `<text x="${lw - 10}" y="${y + rh / 2 + 4}" font-size="11.5" fill="${XG.ink}" text-anchor="end">${escapeHtml(x.n.length > 40 ? x.n.slice(0, 39) + '…' : x.n)}<title>${escapeHtml(x.n)}</title></text>`;
+    o += `<rect x="${lw}" y="${y + 5}" width="${Math.max(bw, 1.5)}" height="${rh - 11}" rx="4" fill="${x.c}"/>`;
+    o += `<text x="${lw + bw + 7}" y="${y + rh / 2 + 4}" font-size="11" font-weight="700" fill="${XG.ink2}">${fmtf(x.v)}${unit}</text>`;
+  });
+  return o + '</svg>';
+}
+function xthLine(series) {
+  const d = xthS(), M = d.months;
+  const w = 620, h = 270, pl = 46, pr = 14, pt = 22, pb = 34, pw = w - pl - pr, ph = h - pt - pb, n = M.length;
+  const allV = series.flatMap((s) => s.v.filter((v) => v != null));
+  const y0 = Math.min(0.8, Math.floor((Math.min(...allV, 0.8) - 0.02) * 20) / 20), y1 = 1.0; const Y = (v) => pt + ph - ph * (v - y0) / (y1 - y0);
+  let o = `<svg viewBox="0 0 ${w} ${h}" width="100%">`;
+  for (let k = 0; k <= 4; k++) { const v = y0 + (y1 - y0) * k / 4, y = Y(v); o += `<line x1="${pl}" x2="${w - pr}" y1="${y}" y2="${y}" stroke="${XG.line}"/><text x="${pl - 6}" y="${y + 4}" font-size="10.5" fill="${XG.mut}" text-anchor="end">${Math.round(v * 100)}%</text>`; }
+  M.forEach((m, i) => { const cx = pl + pw * (i + 0.5) / n, on = d.sel.includes(m.thang); if (on) o += `<rect x="${cx - pw / n / 2 + 4}" y="${pt - 8}" width="${pw / n - 8}" height="${ph + 8}" rx="10" fill="#F1FAF4"/>`; o += `<text x="${cx}" y="${pt + ph + 18}" font-size="12" font-weight="${on ? 700 : 400}" fill="${on ? XG.g700 : XG.mut}" text-anchor="middle">${xthShortM(m.thang)}</text>`; });
+  series.forEach((s) => {
+    const y = Y(s.t); o += `<line x1="${pl}" x2="${w - pr}" y1="${y}" y2="${y}" stroke="${s.c}" stroke-dasharray="5 4" opacity=".6"/><text x="${w - pr - 4}" y="${y + 13}" font-size="10" fill="${s.c}" text-anchor="end">Ngưỡng ${Math.round(s.t * 100)}%</text>`;
+    const pts = s.v.map((v, i) => (v == null ? null : [pl + pw * (i + 0.5) / n, Y(v)]));
+    o += `<polyline points="${pts.filter(Boolean).map((p) => p.join(',')).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.8" stroke-linejoin="round"/>`;
+    pts.forEach((p, i) => { if (!p) return; o += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${s.c}" stroke="#fff" stroke-width="2"/><text x="${p[0]}" y="${p[1] + (s.below ? 18 : -10)}" font-size="10.5" font-weight="700" fill="${s.c}" text-anchor="middle">${xNf1.format(s.v[i] * 100)}%</text>`; });
+  });
+  return o + `</svg><div class="xth-legend">${series.map((s) => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}</div>`;
+}
+
+// ---------- Giao diện ----------
+const XTH_CSS = `<style>
+.xth .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.xth .kpi{background:#fff;border:1px solid #E3EAE6;border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.xth .kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#008C3F)}
+.xth .kpi .t{font-size:11px;color:#6B7A73;text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+.xth .kpi .v{font-size:24px;font-weight:700;color:#0A4A37;margin-top:4px;white-space:nowrap}
+.xth .kpi .v small{font-size:12px;color:#3B4A43;font-weight:600;margin-left:3px}
+.xth .kpi .d{font-size:12px;font-weight:700;margin-top:2px}.xth .kpi .s{font-size:11.5px;color:#6B7A73}
+.xth .badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 9px;border-radius:999px;margin-left:4px}
+.xth .b-ok{background:#E3F4E8;color:#0B6B47}.xth .b-warn{background:#FFF4DE;color:#9A6200}.xth .b-bad{background:#FDE8E8;color:#B42318}.xth .b-na{background:#EEF2F0;color:#6B7A73}
+.xth .sec{display:flex;align-items:center;gap:12px;margin:22px 0 10px;font-size:12.5px;font-weight:800;letter-spacing:1px;color:#0B6B47;text-transform:uppercase}
+.xth .sec:after{content:"";flex:1;height:1px;background:#CFE3D7}
+.xth .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px}
+.xth .panel{background:#fff;border:1px solid #E3EAE6;border-radius:14px;padding:16px 18px}
+.xth .panel h3{margin:0;font-size:15px;font-weight:600;color:#14201B}
+.xth .panel .sub{font-size:12px;color:#6B7A73;margin:2px 0 8px}
+.xth-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#3B4A43;margin-top:6px}
+.xth-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.xth-donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.xth-dl{flex:1;font-size:12.5px;min-width:220px}
+.xth-dl div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #E3EAE6}
+.xth .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.xth .tbl th{background:#F3FAF6;color:#3B4A43;font-size:11px;text-transform:uppercase;text-align:right;padding:8px 9px;border-bottom:1px solid #E3EAE6;position:sticky;top:0;z-index:1;white-space:nowrap}
+.xth .tbl th.l,.xth .tbl td.l{text-align:left}
+.xth .tbl td{padding:7px 9px;border-bottom:1px solid #E3EAE6;text-align:right}
+.xth .tbl td.cur{font-weight:700;background:#F7FBF8}.xth .tbl .u{color:#6B7A73;font-size:11px}
+.xth .ins{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px 0;border-bottom:1px dashed #E3EAE6}.xth .ins:last-child{border:0}
+.xth .tag{color:#fff;font-size:11.5px;font-weight:700;border-radius:8px;padding:5px 8px;text-align:center;align-self:start}
+.xth .mbtn{cursor:pointer;padding:6px 12px;border-radius:9px;background:#F3FAF6;border:1px solid #E3EAE6;font-weight:600;color:#3B4A43;font-size:13px}
+.xth .mbtn.on{background:#0B6B47;border-color:#0B6B47;color:#fff}.xth .mbtn.q{background:#fff;color:#0B6B47;border-style:dashed}
+.xth .ltag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:6px;background:#E7F5EC;color:#0B6B47;font-weight:600}
+.xth .ltag.r{background:#FDE8E8;color:#B42318}.xth .ltag.a{background:#FFF4DE;color:#9A6200}.xth .ltag.s{background:#EEF2F0;color:#3B4A43}
+.xth .tscroll{max-height:620px;overflow:auto;border:1px solid #E3EAE6;border-radius:10px}.xth .tscroll th{cursor:pointer}.xth .tscroll td{white-space:nowrap}.xth .tscroll td.wrap{white-space:normal;min-width:220px}
+.xth .pill{display:inline-block;background:#E7F5EC;border:1px solid #CFE3D7;padding:0 7px;border-radius:7px;font-weight:700;white-space:nowrap}
+.xth .pill.warn{background:#FFF4DE;border-color:#F5D9A3}.xth .pill.bad{background:#FDE8E8;border-color:#F5B5B5}
+</style>`;
+function xthKcard(code, title, sub, color) {
+  const d = xthS(), keys = xthSelKeys(), A = xthMonthAgg(), s = xthAgg(keys), k = XTH_K[code], x = k.f(s);
+  let dd = '';
+  if (keys.length === 1) {
+    const i = d.months.findIndex((m) => m.thang === keys[0]);
+    if (i > 0) { const p = k.f(A[d.months[i - 1].thang]); if (p && x != null) { const r = x / p - 1; const good = k.hib ? r > 0 : r < 0; dd = `<div class="d" style="color:${good ? XG.g600 : XG.red}">${r > 0 ? '▲' : '▼'} ${xNf1.format(Math.abs(r) * 100)}% so với ${xthShortM(d.months[i - 1].thang)}</div>`; } }
+  } else {
+    const avg = keys.map((kk) => k.f(A[kk])).filter((v) => v != null);
+    if (avg.length) dd = `<div class="d" style="color:${XG.ink2}">${keys.length} tháng · bình quân/tháng ${xFmt(code === 'A01' ? x / keys.length : avg.reduce((a, b) => a + b, 0) / avg.length, k.k)}</div>`;
+  }
+  const st = xthStatus(code, x, keys.length);
+  return `<div class="kpi" style="--c:${color}"><div class="t">${title}</div><div class="v">${xFmt(x, k.k)}<small>${k.u}</small></div>${dd}<div class="s">${sub} <span class="badge b-${st[1]}">${st[0]}</span></div></div>`;
+}
+function xthHTML() {
+  const d = xthS(), canEdit = state.role === 'editor';
+  if (d.loading || !d.loaded) return '<div class="text-sm text-slate-400 py-10 text-center bg-white border border-slate-200 rounded-lg">Đang tải dữ liệu tiêu hao xét nghiệm...</div>';
+  const imp = canEdit ? `<span style="margin-left:auto;"><input type="file" id="xth-import-file" accept=".html,.htm" class="hidden" /><button id="btn-xth-import" class="border border-slate-300 text-slate-700 rounded-md px-3 py-2 text-sm font-medium hover:bg-slate-50">Import file dashboard tiêu hao (.html)</button></span>` : '';
+  if (!d.months.length) return `${XTH_CSS}<div class="xth"><div class="flex mb-3">${imp}</div><div id="xth-import-msg"></div><div class="text-sm text-slate-400 py-10 text-center bg-white border border-slate-200 rounded-lg">Chưa có dữ liệu.${canEdit ? ' Bấm "Import file dashboard tiêu hao" và chọn file Dashboard_TieuHao_XN_MSG-DKTK.html.' : ''}</div></div>`;
+  if (!xthSelKeys().length) d.sel = [d.months[d.months.length - 1].thang];
+  const keys = xthSelKeys(), s = xthAgg(keys);
+  const mbtns = d.months.map((m) => `<button class="mbtn ${d.sel.includes(m.thang) ? 'on' : ''}" data-xth-m="${m.thang}">${xthShort(m.thang)}</button>`).join('');
+  const bar = `<div class="flex items-center gap-3 flex-wrap mb-3 bg-white border border-slate-200 rounded-lg p-3">
+      <span class="text-xs font-semibold text-slate-500 uppercase">Kỳ phân tích</span>${mbtns}
+      <button class="mbtn q" data-xth-q="last">Tháng gần nhất</button><button class="mbtn q" data-xth-q="all">Cả kỳ</button>
+      <span class="text-xs text-slate-500">Đang xem: ${xthPeriodLabel()} · ${xNf0.format(s.tests)} xét nghiệm · ${xNf0.format(s.bn)} lượt lấy mẫu · bấm nhiều tháng để cộng gộp</span>${imp}
+    </div><div id="xth-import-msg"></div>
+    <div class="flex text-sm rounded-md border border-slate-300 overflow-hidden mb-4 w-fit">${[['dash', 'Dashboard'], ['master', 'Dữ liệu giao dịch']].map(([k, lb]) => `<button data-xth-view="${k}" class="px-4 py-1.5 ${d.view === k ? 'bg-brand-900 text-white' : 'bg-white text-slate-600'}">${lb}</button>`).join('')}</div>`;
+  return XTH_CSS + `<div class="xth">${bar}${d.view === 'master' ? xthMasterHTML() : xthDashHTML(keys, s)}</div>`;
+}
+function xthDashHTML(keys, s) {
+  const d = xthS(), A = xthMonthAgg(), M = d.months;
+  const tot = (s.goi + s.th + s.hh) / 1e6, pct = s.th / (s.goi + s.th), av = s.avoid / s.th, emd = xthEff(s, 'Miễn dịch');
+  const topAv = XTH_AVG.map(([n, ps]) => [n, ps.reduce((a, p) => a + (s.std[p] || 0), 0)]).sort((a, b) => b[1] - a[1])[0];
+  const lead = `Trong ${xthPeriodLabel()}, chi phí hóa chất – vật tư xét nghiệm là <span class="pill">${xNf1.format(tot)} triệu đồng</span> (<span class="pill">${xNf0.format((s.goi + s.th + s.hh) / s.tests)} đồng/xét nghiệm</span>). Tiêu hao ngoài gói D&C chiếm <span class="pill ${pct > 0.3 ? 'warn' : ''}">${xNf1.format(pct * 100)}%</span> so với ngưỡng 30%; trong đó <span class="pill ${av > 0.05 ? 'bad' : ''}">${xNf1.format(av * 100)}% tránh được</span>${topAv && topAv[1] ? `, lớn nhất là nhóm "${escapeHtml(topAv[0])}" (${xNf1.format(topAv[1] / 1e6)} triệu đồng)` : ''}. Hiệu suất hóa chất miễn dịch <span class="pill ${emd != null && emd < 0.88 ? 'warn' : ''}">${xFmt(emd, 'pct')}</span>.`;
+  const kpis = [
+    xthKcard('A01', 'Tổng chi phí hóa chất – vật tư', `Gói D&C ${xNf1.format(s.goi / 1e6)} · ngoài gói ${xNf1.format(s.th / 1e6)}`, XG.g700),
+    xthKcard('A02', 'Chi phí trên 1 xét nghiệm', 'Ngưỡng ≤ 12.500 đồng', XG.g600),
+    xthKcard('C02', 'Tỷ lệ tiêu hao ngoài gói D&C', 'Ngưỡng ≤ 30%', XG.amber),
+    xthKcard('A07', 'Tiêu hao tránh được', `${xNf1.format(s.avoid / 1e6)} triệu đồng · mục tiêu ≤ 5%`, XG.red),
+    xthKcard('A05', 'Hiệu suất hóa chất miễn dịch', `Sinh hóa ${xFmt(xthEff(s, 'Sinh hóa'), 'pct')} · ngưỡng 88%`, XG.teal),
+    xthKcard('A08', 'Vật tư lấy mẫu trên 1 lượt', 'Ngưỡng ≤ 3.200 đồng', XG.blue)].join('');
+  const ser = (k) => M.map((m) => A[m.thang][k] / 1e6);
+  const c1 = xthStack([{ n: 'Xuất theo gói D&C', v: ser('goi'), c: XG.g800 }, { n: 'Tiêu hao ngoài gói', v: ser('th'), c: XG.g300 }, { n: 'Hủy hư hỏng', v: ser('hh'), c: XG.red }], { line: { n: 'Tỷ lệ tiêu hao ngoài gói', v: M.map((m) => A[m.thang].th / (A[m.thang].goi + A[m.thang].th)), c: XG.amber } });
+  const c2 = xthDonut(XTH_QT.map(([n, c]) => ({ n, v: s.qt[n] || 0, c })));
+  const c3 = xthStack(XTH_AVG.map(([n, ps, c]) => ({ n, v: M.map((m) => ps.reduce((a, p) => a + (A[m.thang].std[p] || 0), 0) / 1e6), c })), { line: { n: 'Tỷ lệ trên tổng tiêu hao', v: M.map((m) => A[m.thang].avoid / A[m.thang].th), c: XG.g800 } });
+  const top = Object.entries(s.items).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const t3 = top.slice(0, 3).reduce((a, x) => a + x[1], 0);
+  const c4 = xthHbar(top.map(([n, v], i) => ({ n, v: v / 1e6, c: i < 3 ? XG.g800 : XG.g500 })), ' tr', 270, (v) => xNf1.format(v));
+  const c5 = xthLine([{ n: 'Sinh hóa', v: M.map((m) => xthEff(A[m.thang], 'Sinh hóa')), c: XG.g700, t: 0.94 }, { n: 'Miễn dịch', v: M.map((m) => xthEff(A[m.thang], 'Miễn dịch')), c: XG.amber, t: 0.88, below: 1 }]);
+  const mi = XTH_MACH.filter((x) => s.machVol[x] && s.machVol[x].v > 0).map((x) => { const t = s.machVol[x]; return { n: x, v: (t.q + t.w) / t.v }; }).sort((a, b) => b.v - a.v);
+  mi.forEach((x) => { x.c = x.v > 5000 ? XG.red : x.v > 2500 ? XG.amber : XG.g500; });
+  const miss = XTH_MACH.filter((x) => !(s.machVol[x] && s.machVol[x].v > 0));
+  const c6 = (mi.length ? xthHbar(mi, ' đ', 120) : '') + (miss.length ? `<div class="text-xs text-slate-500">Chưa có sản lượng máy trong kỳ chọn: ${miss.join(', ')}.</div>` : '');
+  const order = ['A01', 'A02', 'C01', 'C02', 'A07', 'C05', 'A04', 'A05', 'A06', 'B02', 'A08', 'B12', 'C03', 'C04', 'B17', 'C08'];
+  const ktable = `<thead><tr><th class="l">Chỉ số</th>${M.map((m) => `<th style="${d.sel.includes(m.thang) ? 'color:#0B6B47' : ''}">${xthShortM(m.thang)}</th>`).join('')}<th style="background:#E3F4E8;color:#0A4A37">Kỳ chọn</th><th>Ngưỡng</th><th>Đánh giá</th></tr></thead><tbody>` +
+    order.map((c) => { const k = XTH_K[c], x = k.f(s), st = xthStatus(c, x, keys.length); const t = k.t == null ? '–' : xFmt(k.perMonth ? k.t * keys.length : k.t, k.k);
+      return `<tr><td class="l">${k.n} ${k.u ? `<span class="u">(${k.u})</span>` : ''}${k.hib ? ' <span class="u">▲ càng cao càng tốt</span>' : ''}</td>${M.map((m) => `<td style="${d.sel.includes(m.thang) ? '' : 'color:#9AA8A1'}">${xFmt(k.f(A[m.thang]), k.k)}</td>`).join('')}<td class="cur">${xFmt(x, k.k)}</td><td>${t}</td><td><span class="badge b-${st[1]}">${st[0]}</span></td></tr>`; }).join('') + '</tbody>';
+  const ins = [];
+  ins.push(['Chi phí', XG.g700, `Tổng chi phí hóa chất – vật tư ${xthPeriodLabel()}: <b>${xNf1.format(tot)} triệu đồng</b> (gói D&C ${xNf1.format(s.goi / 1e6)}, ngoài gói ${xNf1.format(s.th / 1e6)}, hủy ${xNf1.format(s.hh / 1e6)}). Chi phí trên 1 xét nghiệm <b>${xNf0.format((s.goi + s.th + s.hh) / s.tests)} đồng</b> (${(s.goi + s.th + s.hh) / s.tests <= 12500 ? 'đạt' : 'vượt'} ngưỡng 12.500 đồng). Tiêu hao cốt lõi <b>${xNf2.format(s.core / s.tests * 1000 / 1e6)} triệu đồng / 1.000 xét nghiệm</b>.`]);
+  ins.push(['Hệ thống & gói D&C', XG.red, `Tiêu hao tránh được <b>${xNf1.format(s.avoid / 1e6)} triệu đồng (${xNf1.format(av * 100)}% tổng tiêu hao)</b>: ${XTH_AVG.map(([n, ps]) => `${n.toLowerCase()} ${xNf1.format(ps.reduce((a, p) => a + (s.std[p] || 0), 0) / 1e6)} triệu đồng`).join('; ')}. ${av > 0.05 ? 'Cần hoàn thiện gói D&C trước khi mở máy/dịch vụ mới và xử lý hàng chưa nhập kho kịp.' : 'Trong mức kiểm soát.'}`]);
+  const md = s.machVol['Miễn dịch'];
+  ins.push(['Vận hành máy', XG.amber, `Hiệu suất hóa chất sinh hóa <b>${xFmt(xthEff(s, 'Sinh hóa'), 'pct')}</b>, miễn dịch <b>${xFmt(emd, 'pct')}</b> (ngưỡng 94% / 88%). Miễn dịch dùng <b>${xFmt(XTH_K.B02.f(s), 'm1')} test QC/calib trên 100 test người bệnh</b>${md ? `; chi phí QC + rửa máy khoảng <b>${xNf0.format((md.q + md.w) / md.v)} đồng/test</b>` : ''}.`]);
+  const lm = XTH_K.A08.f(s), rr = XTH_K.B12.f(s);
+  ins.push(['Lấy mẫu & khác', XG.blue, `Vật tư lấy mẫu <b>${xNf0.format(lm)} đồng/lượt</b> (${lm <= 3200 ? 'đạt' : 'vượt'} ngưỡng 3.200 đồng). Chạy lại mẫu ${xNf2.format(rr)} lượt / 1.000 xét nghiệm. Đèn halogen máy sinh hóa ${xNf1.format((s.std['Linh kiện máy (đèn halogen)'] || 0) / 1e6)} triệu đồng. Hủy hư hỏng ${xNf1.format(s.hh / 1e6)} triệu đồng.`]);
+  return `<div class="panel mb-4" style="font-size:14px;line-height:1.7;">${lead}</div>
+    <div class="kpis">${kpis}</div>
+    <div class="sec">1 · Chi phí và cơ cấu tiêu hao</div>
+    <div class="grid2"><div class="panel"><h3>Chi phí hóa chất – vật tư xét nghiệm theo tháng</h3><div class="sub">Triệu đồng · cột đậm = tháng trong kỳ chọn · nhãn cam = tỷ lệ tiêu hao ngoài gói</div>${c1}</div>
+      <div class="panel"><h3>Cơ cấu tiêu hao ngoài gói – kỳ chọn</h3><div class="sub">Theo nhóm quản trị · đỏ = hệ thống và gói D&C (cần đưa về 0)</div>${c2}</div></div>
+    <div class="grid2" style="margin-top:14px"><div class="panel"><h3>Tiêu hao tránh được theo tháng</h3><div class="sub">Triệu đồng · phần lớn là chi phí ghi nhận sai chỗ (lẽ ra vào gói D&C), không hẳn thất thoát</div>${c3}</div>
+      <div class="panel"><h3>Top 10 mặt hàng tiêu hao ngoài gói – kỳ chọn</h3><div class="sub">Triệu đồng · 3 mặt hàng đầu chiếm ${s.th ? Math.round(t3 / s.th * 100) : 0}% tổng tiêu hao ngoài gói (${xNf1.format(s.th / 1e6)} triệu đồng)</div>${c4}</div></div>
+    <div class="sec">2 · Hiệu quả vận hành máy</div>
+    <div class="grid2"><div class="panel"><h3>Hiệu suất sử dụng hóa chất</h3><div class="sub">Test ra kết quả cho người bệnh / (test người bệnh + test QC/calib + chạy lại + hỏng) · nét đứt = ngưỡng</div>${c5}</div>
+      <div class="panel"><h3>Chi phí QC/calib + rửa máy trên mỗi test – kỳ chọn</h3><div class="sub">Chi phí cố định chia cho sản lượng máy: máy sản lượng thấp chịu chi phí/test cao</div>${c6}</div></div>
+    <div class="sec">3 · Bảng chỉ số chính</div>
+    <div class="panel" style="overflow:auto"><table class="tbl">${ktable}</table><div class="text-xs text-slate-500 mt-2">Cột "Kỳ chọn" tính trên tổng các tháng được chọn (tổng chi phí ÷ tổng sản lượng), không phải trung bình cộng. Ngưỡng theo dashboard gốc của Khoa XN – Khoa Dược.</div></div>
+    <div class="sec">4 · Nhận định kỳ chọn</div>
+    <div class="panel">${ins.map(([t, c, x]) => `<div class="ins"><div class="tag" style="background:${c}">${t}</div><div class="text-sm">${x}</div></div>`).join('')}</div>`;
+}
+// ---------- Dữ liệu giao dịch ----------
+const XTH_SHOW = [['thang', 'Tháng'], ['ngay', 'Ngày'], ['loai_gd', 'Loại giao dịch'], ['nhom_may', 'Nhóm máy'], ['id_dc', 'ID D&C'], ['ten_dc', 'Tên D&C'], ['so_luong', 'Số lượng'], ['don_vi', 'Đơn vị'], ['don_gia', 'Đơn giá'], ['thanh_tien', 'Thành tiền'], ['nhom_nguyen_nhan', 'Nhóm nguyên nhân'], ['nhom_quan_tri', 'Nhóm quản trị'], ['kiem_soat', 'Kiểm soát'], ['giai_trinh', 'Giải trình (gốc)'], ['ben_nhan', 'Bên nhận'], ['nguoi_tao', 'Người tạo'], ['so_dong_goc', 'Số dòng gốc'], ['so_bn', 'Số BN'], ['co_gia', 'Cờ giá']];
+const XTH_FIL = [['loai_gd', 'Loại giao dịch'], ['nhom_may', 'Nhóm máy / nhóm hàng'], ['nhom_quan_tri', 'Nhóm quản trị'], ['nhom_nguyen_nhan', 'Nguyên nhân'], ['kiem_soat', 'Kiểm soát']];
+function xthFiltered() {
+  const d = xthS(), q = xStrip(d.q.trim()).split(/\s+/).filter(Boolean);
+  let out = d.rows.filter((r) => d.sel.includes(r.thang) && XTH_FIL.every(([c]) => !d.f[c] || r[c] === d.f[c]) && (!q.length || (() => { const s = xStrip([r.ten_dc, r.id_dc, r.nguoi_tao, r.giai_trinh, r.nhom_may, r.nhom_nguyen_nhan, r.loai_gd, r.so_lo].join(' ')); return q.every((t) => s.includes(t)); })()));
+  if (d.sortCol) {
+    const c = d.sortCol, num = XTH_NUM.has(c);
+    const key = (r) => (c === 'ngay' ? String(r.ngay || '').replace(/(\d+)\/(\d+)\/(\d+) ?(.*)/, '$3$2$1$4') : r[c]);
+    out = [...out].sort((a, b) => (num ? ((+a[c] || 0) - (+b[c] || 0)) : String(key(a) || '').localeCompare(String(key(b) || ''), 'vi')) * d.sortDir);
+  }
+  return out;
+}
+function xthMasterHTML() {
+  const d = xthS(), PS = 150, cur = xthFiltered();
+  const XD = new Set(['Xuất gói D&C (theo BN)', 'Xuất tiêu hao khoa phòng', 'Xuất hủy hư hỏng']);
+  const sum = cur.reduce((a, r) => a + (XD.has(r.loai_gd) ? (+r.thanh_tien || 0) : 0), 0);
+  const np = Math.max(1, Math.ceil(cur.length / PS)); d.page = Math.min(d.page, np - 1);
+  const opts = (c, lb) => { const vals = Array.from(new Set(d.rows.map((r) => r[c]).filter((v) => v != null && v !== ''))).sort((a, b) => String(a).localeCompare(String(b), 'vi')); return `<label class="text-xs text-slate-500">${lb}<br><select data-xth-f="${c}" class="border border-slate-300 rounded-md px-2 py-1 text-sm mt-1"><option value="">Tất cả</option>${vals.map((v) => `<option ${d.f[c] === v ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('')}</select></label>`; };
+  const head = `<thead><tr><th class="l">STT</th>${XTH_SHOW.map(([c, lb]) => `<th class="${XTH_NUM.has(c) ? '' : 'l'}" data-xth-sort="${c}">${lb}${d.sortCol === c ? (d.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>`;
+  const rows = cur.slice(d.page * PS, (d.page + 1) * PS).map((r, i) => `<tr><td class="l">${d.page * PS + i + 1}</td>${XTH_SHOW.map(([c]) => {
+    const v = r[c] == null ? '' : r[c];
+    if (c === 'kiem_soat' && v) return `<td class="l"><span class="ltag ${v === 'Tránh được' ? 'r' : ''}">${escapeHtml(v)}</span></td>`;
+    if (c === 'loai_gd') return `<td class="l"><span class="ltag ${String(v).startsWith('Xuất tiêu hao') ? 'a' : String(v).startsWith('Xuất gói') ? '' : 's'}">${escapeHtml(v)}</span></td>`;
+    if (XTH_NUM.has(c)) return `<td>${v === '' ? '' : c === 'so_luong' ? xNf2.format(v).replace(/,00$/, '') : xNf0.format(v)}</td>`;
+    if (c === 'thang') return `<td class="l">${xthShort(v)}</td>`;
+    return `<td class="l ${c === 'ten_dc' || c === 'giai_trinh' ? 'wrap' : ''}">${escapeHtml(v)}</td>`;
+  }).join('')}</tr>`).join('');
+  return `<div class="panel">
+    <h3>Dữ liệu giao dịch xuất nhập hóa chất – vật tư xét nghiệm (kỳ chọn)</h3>
+    <div class="sub">${xNf0.format(d.rows.length)} dòng của ${d.months.length} tháng. Dòng "Xuất gói D&C" là tổng hợp theo tháng × mặt hàng. Không lưu mã người bệnh và cột ghi chú của file gốc.</div>
+    <div class="flex flex-wrap gap-3 items-end mb-2">${XTH_FIL.map(([c, lb]) => opts(c, lb)).join('')}<button data-xth-reset="1" class="text-sm text-brand-700 underline">Bỏ lọc</button></div>
+    <div class="flex flex-wrap gap-2 items-center mb-2">
+      <input id="xth-q" type="text" value="${escapeHtml(d.q)}" placeholder="Tìm mặt hàng, mã D&C, người tạo, giải trình… (không cần dấu)" class="border border-slate-300 rounded-md px-3 py-1.5 text-sm flex-1 min-w-[260px]" />
+      <span class="text-xs text-slate-500">${xNf0.format(cur.length)} dòng khớp · chi phí xuất dùng ${xNf1.format(sum / 1e6)} triệu đồng</span>
+      <button data-xth-export="view" class="text-xs border border-slate-300 rounded-md px-2 py-1 text-slate-600 hover:bg-slate-50">⬇ Tải Excel bảng đang lọc</button>
+    </div>
+    <div class="tscroll"><table class="tbl">${head}<tbody>${rows}</tbody></table></div>
+    <div class="flex gap-2 items-center justify-end mt-2 text-sm text-slate-600"><span>Hiển thị ${cur.length ? d.page * PS + 1 : 0}–${Math.min((d.page + 1) * PS, cur.length)} / ${xNf0.format(cur.length)}</span>
+      <button data-xth-page="-1" class="border border-slate-300 rounded px-2 py-0.5" ${d.page === 0 ? 'disabled' : ''}>‹ Trước</button><span>Trang ${d.page + 1}/${np}</span><button data-xth-page="1" class="border border-slate-300 rounded px-2 py-0.5" ${d.page >= np - 1 ? 'disabled' : ''}>Sau ›</button></div>
+  </div>`;
+}
+
+// ---------- Import ----------
+// Lấy khối "const DATA = {...}" trong file dashboard HTML
+function xthExtractData(text) {
+  const i = text.indexOf('const DATA = ');
+  if (i < 0) throw new Error('Không tìm thấy khối dữ liệu DATA trong file — hãy chọn đúng file Dashboard_TieuHao_XN_MSG-DKTK.html.');
+  let j = i + 'const DATA = '.length, depth = 0, inStr = false, esc = false, start = j;
+  for (; j < text.length; j++) {
+    const ch = text[j];
+    if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true; else if (ch === '{') depth++; else if (ch === '}') { depth--; if (depth === 0) { j++; break; } }
+  }
+  return JSON.parse(text.slice(start, j));
+}
+function xthParse(D) {
+  const C = {}; (D.cols || []).forEach((c, i) => { C[c] = i; });
+  const need = ['Tháng', 'Loại giao dịch', 'Tên D&C', 'Thành tiền'];
+  need.forEach((c) => { if (C[c] == null) throw new Error('Thiếu cột "' + c + '" trong dữ liệu.'); });
+  const months = (D.months || []).map((m, i) => {
+    const sl = {}; Object.entries(D.vol || {}).forEach(([k, arr]) => { sl[k] = (arr || [])[i] || 0; });
+    return { thang: m.k, nhan: m.l || null, so_xn: m.tests || 0, nguon_xn: m.tsrc || null, so_luot: m.bn || 0, nguon_luot: m.bsrc || null, so_ngay: m.days || null, san_luong: sl };
+  });
+  const rows = (D.rows || []).map((r) => {
+    const o = {};
+    XTH_COLS.forEach((c, i) => {
+      const col = XTH_DB[i], v = C[c] != null ? r[C[c]] : null;
+      o[col] = XTH_NUM.has(col) ? (v === '' || v == null || isNaN(+v) ? null : +v) : (v === '' || v == null ? null : String(v));
+    });
+    return o;   // Không lấy "Mã BN/BA" và "Ghi chú"
+  });
+  return { months, rows };
+}
+async function handleXthImport(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const msgEl = document.getElementById('xth-import-msg');
+  const say = (ok, t) => { if (msgEl) msgEl.innerHTML = `<div class="${ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'} border rounded-md px-3 py-2 text-sm mb-3">${t}</div>`; };
+  try {
+    if (msgEl) msgEl.innerHTML = '<div class="text-sm text-slate-500 mb-3">⏳ Đang đọc file...</div>';
+    const p = xthParse(xthExtractData(await file.text()));
+    const ks = p.months.map((m) => m.thang);
+    if (!ks.length) { say(false, 'File không có tháng nào.'); return; }
+    if (!confirm(`Đọc được ${p.rows.length.toLocaleString('vi-VN')} dòng giao dịch của ${ks.length} tháng: ${ks.map(xthShort).join(', ')}.\n\nSố liệu cũ của các tháng này sẽ được thay bằng số liệu mới (các tháng khác giữ nguyên). Không lưu mã người bệnh và cột ghi chú.\nTiếp tục?`)) return;
+    if (msgEl) msgEl.innerHTML = '<div class="text-sm text-slate-500 mb-3">⏳ Đang ghi dữ liệu...</div>';
+    let r = await sb.from('bhyt_xn_th_gd').delete().in('thang', ks); if (r.error) throw r.error;
+    r = await sb.from('bhyt_xn_th_thang').delete().in('thang', ks); if (r.error) throw r.error;
+    r = await sb.from('bhyt_xn_th_thang').insert(p.months); if (r.error) throw r.error;
+    for (let i = 0; i < p.rows.length; i += 500) { const { error } = await sb.from('bhyt_xn_th_gd').insert(p.rows.slice(i, i + 500)); if (error) throw error; }
+    const d = xthS(); d.loaded = false; d.loading = false; d.sel = [ks[ks.length - 1]];
+    const [a, b] = await Promise.all([fetchAllRows('bhyt_xn_th_thang', ['thang']), fetchAllRows('bhyt_xn_th_gd', ['thang', 'id'])]);
+    d.months = (a || []).sort((x, y) => x.thang.localeCompare(y.thang)); d.rows = b || []; d.loaded = true; d._A = null;
+    renderTab();
+    const m2 = document.getElementById('xth-import-msg');
+    if (m2) m2.innerHTML = `<div class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md px-3 py-2 text-sm mb-3">Đã import xong ${p.rows.length.toLocaleString('vi-VN')} dòng giao dịch, ${ks.length} tháng.</div>`;
+  } catch (err) {
+    say(false, 'Lỗi khi import: ' + escapeHtml((err && err.message) || String(err)) + ' — kiểm tra đã chạy file SQL tạo bảng chưa.');
+  } finally { ev.target.value = ''; }
+}
+function xthExportView() {
+  const d = xthS(), rows = xthFiltered();
+  const aoa = [XTH_SHOW.map(([, lb]) => lb)].concat(rows.map((r) => XTH_SHOW.map(([c]) => (c === 'thang' ? xthShort(r[c]) : r[c] == null ? null : r[c]))));
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = XTH_SHOW.map(([c]) => ({ wch: c === 'ten_dc' ? 42 : c === 'giai_trinh' ? 40 : 14 })); ws['!autofilter'] = { ref: ws['!ref'] };
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Giao_dich');
+  XLSX.writeFile(wb, `TieuHao_XN_${xthSelKeys().map((k) => k.slice(5)).join('-')}_${xthSelKeys()[0] ? xthSelKeys()[0].slice(0, 4) : ''}.xlsx`);
+}
+function attachXthEvents() {
+  const d = xthS();
+  document.querySelectorAll('[data-xth-m]').forEach((b) => { b.onclick = (e) => {
+    const k = b.dataset.xthM;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || d.sel.length > 1 || !d.sel.includes(k)) { if (d.sel.includes(k)) { if (d.sel.length > 1) d.sel = d.sel.filter((x) => x !== k); } else d.sel = [...d.sel, k]; }
+    d.page = 0; renderTab();
+  }; });
+  document.querySelectorAll('[data-xth-q]').forEach((b) => { b.onclick = () => { d.sel = b.dataset.xthQ === 'all' ? d.months.map((m) => m.thang) : [d.months[d.months.length - 1].thang]; d.page = 0; renderTab(); }; });
+  document.querySelectorAll('[data-xth-view]').forEach((b) => { b.onclick = () => { d.view = b.dataset.xthView; renderTab(); }; });
+  document.querySelectorAll('[data-xth-f]').forEach((el) => { el.onchange = () => { d.f[el.dataset.xthF] = el.value; d.page = 0; renderTab(); }; });
+  document.querySelectorAll('[data-xth-reset]').forEach((b) => { b.onclick = () => { d.f = {}; d.q = ''; d.sortCol = null; d.page = 0; renderTab(); }; });
+  document.querySelectorAll('[data-xth-sort]').forEach((th) => { th.onclick = () => { const c = th.dataset.xthSort; if (d.sortCol === c) d.sortDir = -d.sortDir; else { d.sortCol = c; d.sortDir = XTH_NUM.has(c) ? -1 : 1; } d.page = 0; renderTab(); }; });
+  document.querySelectorAll('[data-xth-page]').forEach((b) => { b.onclick = () => { d.page += +b.dataset.xthPage; renderTab(); }; });
+  document.querySelectorAll('[data-xth-export]').forEach((b) => { b.onclick = xthExportView; });
+  const q = document.getElementById('xth-q');
+  if (q) {
+    q.oninput = (e) => { d.q = e.target.value; clearTimeout(d._qt); d._qt = setTimeout(() => { d.page = 0; renderTab(); }, 250); };
+    if (state._focusedBeforeRender === 'xth-q') { const v = q.value; q.focus(); q.value = ''; q.value = v; }
+  }
+  const ib = document.getElementById('btn-xth-import'); if (ib) ib.onclick = () => document.getElementById('xth-import-file').click();
+  const f = document.getElementById('xth-import-file'); if (f) f.addEventListener('change', handleXthImport);
+}
+
+function xnSubtabBar() {
+  const t = state.xnSubTab || 'ngoaikiem';
+  return `<div class="flex gap-1 border-b border-slate-200 mb-4">${[['ngoaikiem', 'Chi phí ngoại kiểm'], ['tieuhao', 'Tiêu hao hóa chất – vật tư XN']].map(([k, lb]) => `<button data-xn-sub="${k}" class="px-4 py-2 text-sm font-medium border-b-2 -mb-px ${t === k ? 'border-brand-900 text-brand-900' : 'border-transparent text-slate-500 hover:text-slate-700'}">${lb}</button>`).join('')}</div>`;
+}
 function ensureThuocLoaded() {
   if (state.thuocLoaded || state.thuocLoading) return;
   state.thuocLoading = true;
@@ -5578,6 +6002,8 @@ function attachTabEvents() {
     document.querySelectorAll('[data-ref-save]').forEach((btn) => { btn.onclick = () => saveReferenceForm(btn.dataset.refSave); });
   }
   if (state.tab === 'ngoaikiem') {
+    document.querySelectorAll('[data-xn-sub]').forEach((b) => { b.onclick = () => { state.xnSubTab = b.dataset.xnSub; renderTab(); }; });
+    if (state.xnSubTab === 'tieuhao') attachXthEvents();
     document.querySelectorAll('[data-ngoaikiem-toggle]').forEach((btn) => { btn.onclick = () => { const id = btn.dataset.ngoaikiemToggle; if (state.ngoaiKiemExpanded.has(id)) state.ngoaiKiemExpanded.delete(id); else state.ngoaiKiemExpanded.add(id); renderTab(); }; });
     const nkSearchEl = document.getElementById('ngoaikiem-search');
     if (nkSearchEl) {
